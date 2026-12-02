@@ -1,5 +1,5 @@
 // Tasty Diary – Offline-Cache. Bei Updates VERSION erhöhen.
-const VERSION = "td-v1";
+const VERSION = "td-v2";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

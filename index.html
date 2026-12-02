@@ -16,23 +16,25 @@
 <style>
   :root{
     --paper:#f6f1e7; --card:#fffdf8; --ink:#1f1d1a; --muted:#7a7266; --line:#d6cdbd;
-    --accent:#b4532a; --accent-soft:rgba(180,83,42,.16); --ok:#3d7a4f;
+    --accent:#b4532a; --accent-soft:rgba(180,83,42,.16);
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
     --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   }
   @media (prefers-color-scheme: dark){
     :root{ --paper:#171512; --card:#211e1a; --ink:#ece6da; --muted:#9a9182; --line:#3d372f;
-      --accent:#e0804f; --accent-soft:rgba(224,128,79,.2); --ok:#79b98a; }
+      --accent:#e0804f; --accent-soft:rgba(224,128,79,.2); }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px}
-  body{min-height:100vh; padding-bottom:calc(72px + var(--safe-b))}
+  body{min-height:100vh; padding-bottom:calc(84px + var(--safe-b))}
   header{position:sticky; top:0; z-index:5; background:var(--paper);
     padding:calc(10px + var(--safe-t)) 18px 10px; border-bottom:1px dashed var(--line);
-    display:flex; align-items:baseline; justify-content:space-between; gap:12px}
-  header h1{font-family:var(--mono); font-size:15px; letter-spacing:.14em; margin:0; text-transform:uppercase}
-  header .sub{font-family:var(--mono); font-size:12px; color:var(--muted)}
+    display:flex; align-items:center; gap:10px; min-height:46px}
+  header h1{font-family:var(--mono); font-size:15px; letter-spacing:.14em; margin:0; text-transform:uppercase; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  header .sub{font-family:var(--mono); font-size:12px; color:var(--muted); white-space:nowrap}
+  #back{display:none; background:none; border:0; color:var(--accent); font-family:var(--mono); font-size:13px; letter-spacing:.06em; padding:4px 6px 4px 0}
+  #back.show{display:block}
   main{max-width:620px; margin:0 auto; padding:14px 16px 24px}
   .view{display:none} .view.active{display:block}
 
@@ -44,13 +46,14 @@
   input[type=text], input[type=date], input[type=search], textarea, select{
     width:100%; font:inherit; font-size:17px; color:var(--ink); background:transparent;
     border:0; border-bottom:1.5px dotted var(--line); border-radius:0; padding:6px 0 7px; outline:none; -webkit-appearance:none; appearance:none}
-  input:focus, textarea:focus{border-bottom-color:var(--accent)}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size:5px 5px; background-repeat:no-repeat; padding-right:22px}
+  input:focus, textarea:focus, select:focus{border-bottom-color:var(--accent)}
   input.missing{border-bottom-color:var(--accent)}
+  input.big{font-size:21px; font-weight:600}
   textarea{min-height:96px; resize:vertical; line-height:1.4}
   .row2{display:grid; grid-template-columns:1fr 1fr; gap:0 14px}
 
-  .lockmsg{font-family:var(--mono); font-size:12px; color:var(--accent); text-align:center; margin:4px 0 10px}
-  .locked .radar-wrap, .locked .chips, .locked .overall{opacity:.28; pointer-events:none; filter:grayscale(1)}
   .radar-wrap{margin:0 -10px} .radar-wrap svg{width:100%; height:auto; display:block; touch-action:manipulation; user-select:none; -webkit-user-select:none}
   .radar-wrap text{font-family:var(--mono); fill:var(--ink)}
   .chips{display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:6px}
@@ -63,81 +66,114 @@
   .stars button{font-size:26px; line-height:1; background:none; border:0; padding:2px; color:var(--line)}
   .stars button.on{color:var(--accent)}
 
-  details.wheel summary{list-style:none; cursor:pointer; font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:10px 0 2px}
+  .addtag{display:flex; gap:8px; align-items:flex-end; margin-top:12px}
+  .addtag input{flex:1}
+  .addtag button{flex:none; width:40px; height:36px; border-radius:10px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); font-size:20px; line-height:1}
+  details.wheel summary{list-style:none; cursor:pointer; font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:12px 0 2px}
   details.wheel summary::-webkit-details-marker{display:none}
   details.wheel summary::before{content:"+ "} details.wheel[open] summary::before{content:"– "}
   .tg{margin-top:10px} .tg h4{margin:0 0 6px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:500}
+  .tg.own h4{color:var(--accent)}
   .tags{display:flex; flex-wrap:wrap; gap:6px}
   .tag{font-size:13px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--ink)}
   .tag.on{background:var(--accent); border-color:var(--accent); color:#fff}
-  .sel-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .sel-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
   .sel-tags:empty{display:none}
 
   .btn{font:inherit; font-family:var(--mono); font-size:13px; letter-spacing:.1em; text-transform:uppercase; padding:14px 16px; border-radius:12px;
     border:1px solid var(--ink); background:var(--ink); color:var(--paper); width:100%}
-  .btn:disabled{opacity:.35}
   .btn.ghost{background:transparent; color:var(--ink); border-color:var(--line)}
   .btn.danger{background:transparent; color:#c0392b; border-color:#e4b4ad}
+  .btn.accent{background:var(--accent); border-color:var(--accent); color:#fff}
   .btns{display:grid; gap:10px; margin-top:4px}
   .btns.two{grid-template-columns:1fr 2fr}
   .linkbtn{font-family:var(--mono); font-size:12px; background:none; border:0; color:var(--accent); padding:4px 0; text-transform:uppercase; letter-spacing:.08em}
 
   /* Sammlung */
-  .tools{position:sticky; top:calc(46px + var(--safe-t)); z-index:4; background:var(--paper); padding:2px 0 10px}
+  .tools{position:sticky; top:calc(46px + var(--safe-t)); z-index:4; background:var(--paper); padding:2px 0 8px}
+  .mode{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:11px; padding:3px; margin-bottom:10px}
+  .mode button{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; padding:9px 0; border:0; border-radius:8px; background:transparent; color:var(--muted)}
+  .mode button.on{background:var(--ink); color:var(--paper)}
   .seg{display:flex; gap:6px; overflow-x:auto; margin-top:10px; scrollbar-width:none}
   .seg::-webkit-scrollbar{display:none}
   .seg button{flex:none; font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding:8px 12px; border-radius:999px;
     border:1px solid var(--line); background:transparent; color:var(--ink)}
   .seg button.on{background:var(--ink); color:var(--paper); border-color:var(--ink)}
-  .group h3{font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin:18px 2px 8px; display:flex; justify-content:space-between; color:var(--muted); font-weight:500}
+  .group h3{font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin:18px 2px 8px; display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-weight:500}
   .group h3 span:first-child{color:var(--ink)}
   .card{display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; width:100%; text-align:left; font:inherit; color:inherit}
   .card svg{width:64px; height:64px; flex:none}
   .card .t{font-weight:600; font-size:16px}
   .card .m{font-size:13px; color:var(--muted); margin-top:2px}
-  .card .d{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:4px; display:flex; gap:10px}
+  .card .d{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:4px; display:flex; gap:10px; flex-wrap:wrap}
   .card .d .s{color:var(--accent)}
+  .card .rank{font-family:var(--mono); font-size:13px; color:var(--muted); width:18px; flex:none; text-align:center}
+  .datebox{width:64px; height:64px; flex:none; border:1.5px dotted var(--line); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono)}
+  .datebox b{font-size:22px; line-height:1}
+  .datebox span{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:4px}
   .empty{text-align:center; color:var(--muted); padding:48px 16px; font-size:15px; line-height:1.5}
+  .evhead h2{margin:0; font-size:22px}
+  .evhead .m{color:var(--muted); font-size:14px; margin-top:4px}
+  .evhead p{margin:10px 0 0; line-height:1.45; white-space:pre-wrap}
 
-  .stat{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dotted var(--line); font-size:15px}
+  .stat{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px dotted var(--line); font-size:15px}
   .stat:last-child{border:0}
   .hint{font-size:14px; color:var(--muted); line-height:1.5}
 
-  nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:10; display:grid; grid-template-columns:repeat(3,1fr);
+  nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:10; display:grid; grid-template-columns:1fr 92px 1fr;
     background:var(--paper); border-top:1px solid var(--line); padding-bottom:var(--safe-b)}
-  nav.tabs button{background:none; border:0; padding:10px 0 12px; color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:4px}
-  nav.tabs button svg{width:22px; height:22px}
-  nav.tabs button.on{color:var(--ink)}
-  .toast{position:fixed; left:50%; bottom:calc(84px + var(--safe-b)); transform:translateX(-50%) translateY(20px); opacity:0;
-    background:var(--ink); color:var(--paper); font-family:var(--mono); font-size:13px; padding:10px 16px; border-radius:999px; transition:.25s; pointer-events:none; z-index:20}
+  nav.tabs button.tab{background:none; border:0; padding:10px 0 12px; color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:4px}
+  nav.tabs button.tab svg{width:22px; height:22px}
+  nav.tabs button.tab.on{color:var(--ink)}
+  nav.tabs .plus{justify-self:center; align-self:start; margin-top:-20px; width:60px; height:60px; border-radius:50%; border:4px solid var(--paper);
+    background:var(--accent); color:#fff; font-size:32px; line-height:1; font-weight:300; box-shadow:0 4px 14px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center; transition:transform .2s}
+  nav.tabs .plus.open{transform:rotate(45deg)}
+
+  .overlay{position:fixed; inset:0; z-index:9; background:rgba(20,18,15,.35); opacity:0; pointer-events:none; transition:opacity .2s}
+  .overlay.show{opacity:1; pointer-events:auto}
+  .menu{position:fixed; left:50%; bottom:calc(92px + var(--safe-b)); z-index:11; width:min(320px, calc(100% - 40px)); transform:translateX(-50%) translateY(16px);
+    opacity:0; pointer-events:none; transition:.2s; display:grid; gap:10px}
+  .menu.show{opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(0)}
+  .menu button{display:flex; align-items:center; gap:14px; text-align:left; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit}
+  .menu button .ic{width:40px; height:40px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; flex:none}
+  .menu button b{display:block; font-size:16px}
+  .menu button small{color:var(--muted); font-size:13px}
+
+  .toast{position:fixed; left:50%; bottom:calc(96px + var(--safe-b)); transform:translateX(-50%) translateY(20px); opacity:0;
+    background:var(--ink); color:var(--paper); font-family:var(--mono); font-size:13px; padding:10px 16px; border-radius:999px; transition:.25s; pointer-events:none; z-index:20; white-space:nowrap}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">Cupping</h1>
+  <button id="back" aria-label="Zurück">‹ Zurück</button>
+  <h1 id="title">Sammlung</h1>
   <span class="sub" id="subtitle"></span>
 </header>
 
 <main>
-  <!-- BLOCK -->
-  <section class="view active" id="v-block"></section>
-
-  <!-- SAMMLUNG -->
-  <section class="view" id="v-list">
+  <section class="view active" id="v-list">
     <div class="tools">
-      <input type="search" id="q" placeholder="Suchen: Röster, Land, Aroma …" autocomplete="off">
+      <div class="mode" id="mode">
+        <button data-m="coffees">Kaffees</button>
+        <button data-m="events">Events</button>
+      </div>
+      <input type="search" id="q" placeholder="Suchen …" autocomplete="off">
       <div class="seg" id="groupseg"></div>
     </div>
     <div id="list"></div>
   </section>
 
-  <!-- MEHR -->
+  <section class="view" id="v-block"></section>
+  <section class="view" id="v-eventform"></section>
+  <section class="view" id="v-event"></section>
+
   <section class="view" id="v-more">
     <div class="sheet" id="stats"></div>
+    <div class="sheet" id="owntags"></div>
     <div class="sheet">
       <div class="label" style="margin-bottom:10px">Backup</div>
-      <p class="hint" style="margin-top:0">Deine Kaffees sind nur auf diesem iPhone gespeichert. Exportiere ab und zu ein Backup (z. B. in die Dateien-App oder iCloud Drive).</p>
+      <p class="hint" style="margin-top:0">Kaffees und Events sind nur auf diesem iPhone gespeichert. Exportiere ab und zu ein Backup (z. B. in die Dateien-App oder iCloud Drive).</p>
       <div class="btns">
         <button class="btn" id="exportBtn">Backup exportieren</button>
         <button class="btn ghost" id="importBtn">Backup importieren</button>
@@ -151,10 +187,18 @@
   </section>
 </main>
 
+<div class="overlay" id="overlay"></div>
+<div class="menu" id="menu">
+  <button id="newCoffee"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="12,3 20.5,9.2 17.3,19.3 6.7,19.3 3.5,9.2"/><polygon points="12,8 15.4,10.5 14.1,14.5 9.9,14.5 8.6,10.5" fill="currentColor" opacity=".4"/></svg></span>
+    <span><b>Kaffee</b><small>Neuen Cupping-Block ausfüllen</small></span></button>
+  <button id="newEvent"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+    <span><b>Event</b><small>Cupping-Session mit mehreren Kaffees</small></span></button>
+</div>
+
 <nav class="tabs">
-  <button data-tab="block" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="12,3 20.5,9.2 17.3,19.3 6.7,19.3 3.5,9.2"/><polygon points="12,8 15.4,10.5 14.1,14.5 9.9,14.5 8.6,10.5" fill="currentColor" opacity=".35"/></svg>Block</button>
-  <button data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Sammlung</button>
-  <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mehr</button>
+  <button class="tab on" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Sammlung</button>
+  <button class="plus" id="plus" aria-label="Neu">+</button>
+  <button class="tab" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mehr</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -165,7 +209,7 @@ const ATTRS = [
   ["floral","Floral"],["acidic","Acidic"],["berry","Berry Fruit"],["citrus","Citrus Fruit"],["stone","Stone Fruit"],
   ["spice","Spice"],["chocolate","Chocolate"],["nut","Nut"],["caramel","Caramel"],["sweet","Sweet"]
 ];
-const REQUIRED = [
+const DETAILS = [
   ["origin","Origin","Land, z. B. Äthiopien"],
   ["producer","Producer","Farm / Kooperative"],
   ["variety","Variety","z. B. Gesha, Bourbon"],
@@ -190,27 +234,44 @@ const WHEEL = [
   ["Sweet",["Molasses","Maple Syrup","Caramelized","Honey","Brown Sugar","Vanilla","Vanillin","Overall Sweet"]],
   ["Other",["Papery","Cardboard","Woody","Stale","Musty/Earthy","Medicinal","Rubber","Bitter","Salty"]]
 ];
-const GROUPS = [["roaster","Röster"],["origin","Herkunft"],["variety","Varietät"],["process","Prozess"],["producer","Producer"],["month","Monat"]];
+const WHEEL_ALL = WHEEL.flatMap(([,t]) => t);
+const GROUPS = [["roaster","Röster"],["origin","Herkunft"],["variety","Varietät"],["process","Prozess"],["event","Event"],["producer","Producer"],["month","Monat"]];
 
 // ---------- Speicher ----------
-const KEY = "tastydiary.coffees.v1", DRAFT = "tastydiary.draft.v1", PREF = "tastydiary.prefs.v1";
+const KEY = "tastydiary.coffees.v1", EVKEY = "tastydiary.events.v1", TAGKEY = "tastydiary.customtags.v1",
+      DRAFT = "tastydiary.draft.v1", PREF = "tastydiary.prefs.v1";
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ toast("Speichern fehlgeschlagen"); return false; } },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
 let coffees = store.get(KEY, []);
-let prefs = Object.assign({ group:"roaster" }, store.get(PREF, {}));
-const saveAll = () => store.set(KEY, coffees);
+let events = store.get(EVKEY, []);
+let customTags = store.get(TAGKEY, []);
+let prefs = Object.assign({ group:"roaster", mode:"coffees" }, store.get(PREF, {}));
+const saveCoffees = () => store.set(KEY, coffees);
+const saveEvents = () => store.set(EVKEY, events);
+const saveTags = () => store.set(TAGKEY, customTags);
+const savePrefs = () => store.set(PREF, prefs);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+// Migration: früher war "Origin" Pflicht und "Name" optional – jetzt ist Name Pflicht
+let migrated = false;
+coffees.forEach(c => { if (!(c.name||"").trim()){ c.name = c.origin || "Unbenannt"; migrated = true; } });
+if (migrated) saveCoffees();
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
 const today = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtDate = s => { if(!s) return ""; const [y,m,d] = s.split("-"); return `${d}.${m}.${y}`; };
 const emptyScores = () => Object.fromEntries(ATTRS.map(([k]) => [k,0]));
-const blank = () => ({ id:null, date:today(), origin:"", name:"", producer:"", variety:"", process:"", roaster:"", scores:emptyScores(), overall:0, tags:[], notes:"" });
-const isComplete = e => REQUIRED.every(([k]) => (e[k]||"").trim().length > 0);
+const blankCoffee = (eventId) => {
+  const ev = eventId && events.find(e => e.id === eventId);
+  return { id:null, eventId:eventId||"", date:(ev && ev.date) || today(), name:"", origin:"", producer:"", variety:"", process:"", roaster:"", scores:emptyScores(), overall:0, tags:[], notes:"" };
+};
+const evById = id => events.find(e => e.id === id);
+const coffeesOf = id => coffees.filter(c => c.eventId === id);
+const stars = n => n ? "★".repeat(n) : "";
 
 // ---------- Radar ----------
 const R = 120, STEP = R/5;
@@ -230,7 +291,7 @@ function radarSVG(scores, { mini=false } = {}){
   let s = `<svg viewBox="-205 -185 410 370" id="radar" role="img" aria-label="Aromaprofil">`;
   for (let k=1;k<=5;k++) s += `<circle r="${k*STEP}" fill="none" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round"/>`;
   ATTRS.forEach((_,i) => { const [x,y]=pt(i,5); s += `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round"/>`; });
-  for (let k=1;k<=5;k++) s += `<text x="5" y="${-k*STEP+15}" font-size="10" fill="var(--muted)" style="fill:var(--muted)">${k}</text>`;
+  for (let k=1;k<=5;k++) s += `<text x="5" y="${-k*STEP+15}" font-size="10" style="fill:var(--muted)">${k}</text>`;
   s += `<polygon id="rpoly" points="${poly}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" ${hasAny?"":'opacity="0"'}/>`;
   ATTRS.forEach(([key],i) => {
     for (let k=1;k<=5;k++){
@@ -247,43 +308,89 @@ function radarSVG(scores, { mini=false } = {}){
   return s + `<rect x="-205" y="-185" width="410" height="370" fill="transparent" id="rhit"/></svg>`;
 }
 
-// ---------- Block (Formular) ----------
-let cur = null;      // aktueller Eintrag
-let editing = false; // true = bestehender Kaffee
+// ---------- Navigation ----------
+let view = "list";
+let backTo = null;          // Funktion für "Zurück"
+let openEventId = null;     // aktuell geöffnetes Event
+
+function setHeader(title, sub, back){
+  document.getElementById("title").textContent = title;
+  document.getElementById("subtitle").textContent = sub || "";
+  backTo = back || null;
+  document.getElementById("back").classList.toggle("show", !!back);
+}
+function show(v){
+  view = v;
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-"+v));
+  const tab = (v === "list" || v === "event") ? "list" : (v === "more" ? "more" : "");
+  document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  closeMenu(); window.scrollTo(0,0);
+}
+function goList(){ show("list"); renderList(); }
+function goMore(){ show("more"); setHeader("Mehr"); renderMore(); }
+document.getElementById("back").addEventListener("click", () => backTo && backTo());
+document.querySelectorAll("nav.tabs .tab").forEach(b => b.addEventListener("click", () => b.dataset.tab === "list" ? goList() : goMore()));
+
+// + Menü
+const plus = document.getElementById("plus"), menu = document.getElementById("menu"), overlay = document.getElementById("overlay");
+function closeMenu(){ menu.classList.remove("show"); overlay.classList.remove("show"); plus.classList.remove("open"); }
+plus.addEventListener("click", () => {
+  const open = !menu.classList.contains("show");
+  menu.classList.toggle("show", open); overlay.classList.toggle("show", open); plus.classList.toggle("open", open);
+});
+overlay.addEventListener("click", closeMenu);
+document.getElementById("newCoffee").addEventListener("click", () => {
+  const from = view === "event" ? openEventId : null;
+  newCoffee(from);
+});
+document.getElementById("newEvent").addEventListener("click", () => openEventForm(null));
+
+// ---------- Kaffee-Block ----------
+let cur = null, editing = false, afterCoffee = goList;
+
+function newCoffee(eventId){
+  const draft = store.get(DRAFT, null);
+  let entry = draft || blankCoffee(eventId);
+  if (draft && eventId){ entry.eventId = eventId; }
+  openCoffee(entry, false, eventId ? () => openEvent(eventId) : goList);
+}
+function openCoffee(entry, isEdit, after){
+  cur = JSON.parse(JSON.stringify(entry));
+  cur.scores = Object.assign(emptyScores(), cur.scores||{});
+  cur.tags = cur.tags || []; cur.eventId = cur.eventId || "";
+  editing = !!isEdit; afterCoffee = after || goList;
+  renderBlock(); show("block");
+  setHeader(editing ? "Bearbeiten" : "Neuer Kaffee", fmtDate(cur.date), () => afterCoffee());
+}
 
 function datalists(){
   const vals = k => [...new Set([...(SUGGEST[k]||[]), ...coffees.map(c=>c[k]).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"de"));
-  return REQUIRED.map(([k]) => `<datalist id="dl-${k}">${vals(k).map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`).join("");
+  return DETAILS.map(([k]) => `<datalist id="dl-${k}">${vals(k).map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`).join("");
 }
-
-function openBlock(entry, isEdit){
-  cur = JSON.parse(JSON.stringify(entry));
-  cur.scores = Object.assign(emptyScores(), cur.scores||{});
-  cur.tags = cur.tags || [];
-  editing = !!isEdit;
-  renderBlock();
-  showTab("block");
-  window.scrollTo(0,0);
+function eventOptions(sel){
+  const evs = events.slice().sort((a,b) => (b.date||"").localeCompare(a.date||""));
+  return `<option value="">— kein Event —</option>` + evs.map(e => `<option value="${esc(e.id)}" ${e.id===sel?"selected":""}>${esc(e.name)}${e.date?" · "+fmtDate(e.date):""}</option>`).join("");
 }
 
 function renderBlock(){
   const el = document.getElementById("v-block");
-  const reqHTML = REQUIRED.map(([k,l,ph]) => `
-    <label class="field"><span class="label"><span>${l}</span><span class="req">*</span></span>
-      <input type="text" data-f="${k}" list="dl-${k}" value="${esc(cur[k])}" placeholder="${ph}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`);
   el.innerHTML = `
     ${datalists()}
-    <div class="sheet" id="head">
-      ${reqHTML[0]}
-      <label class="field"><span class="label"><span>Name / Region</span><span>optional</span></span>
-        <input type="text" data-f="name" value="${esc(cur.name)}" placeholder="z. B. Guji Hambela" autocomplete="off" autocapitalize="words"></label>
-      ${reqHTML.slice(1).join("")}
-      <label class="field"><span class="label"><span>Datum</span></span>
-        <input type="date" data-f="date" value="${esc(cur.date)}"></label>
+    <div class="sheet">
+      <label class="field"><span class="label"><span>Name</span><span class="req">Pflicht</span></span>
+        <input type="text" class="big" data-f="name" value="${esc(cur.name)}" placeholder="z. B. Guji Hambela" autocomplete="off" autocapitalize="words"></label>
+      ${DETAILS.map(([k,l,ph]) => `
+      <label class="field"><span class="label"><span>${l}</span></span>
+        <input type="text" data-f="${k}" list="dl-${k}" value="${esc(cur[k])}" placeholder="${ph}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`).join("")}
+      <div class="row2">
+        <label class="field"><span class="label"><span>Datum</span></span>
+          <input type="date" data-f="date" value="${esc(cur.date)}"></label>
+        <label class="field"><span class="label"><span>Event</span></span>
+          <select data-f="eventId">${eventOptions(cur.eventId)}</select></label>
+      </div>
     </div>
 
     <div class="sheet" id="taste">
-      <div class="lockmsg" id="lockmsg">Erst Origin, Producer, Variety, Process &amp; Roaster ausfüllen</div>
       <div class="radar-wrap">${radarSVG(cur.scores)}</div>
       <div class="chips" id="chips"></div>
       <div class="overall">
@@ -295,10 +402,13 @@ function renderBlock(){
     <div class="sheet">
       <label class="field"><span class="label"><span>Notes</span></span>
         <textarea data-f="notes" placeholder="Wie schmeckt er? Brühmethode, Rezept, Eindrücke …">${esc(cur.notes)}</textarea></label>
+      <div class="addtag">
+        <label style="flex:1"><span class="label"><span>Geschmacksnote hinzufügen</span></span>
+          <input type="text" id="tagInput" placeholder="z. B. Mandarine, Earl Grey …" autocomplete="off" enterkeyhint="done"></label>
+        <button type="button" id="tagAdd" aria-label="Note hinzufügen">+</button>
+      </div>
       <div class="sel-tags" id="seltags"></div>
-      <details class="wheel"><summary>Aromen aus dem Flavor Wheel</summary>
-        ${WHEEL.map(([g,ts]) => `<div class="tg"><h4>${g}</h4><div class="tags">${ts.map(t=>`<button type="button" class="tag" data-tag="${esc(t)}">${t}</button>`).join("")}</div></div>`).join("")}
-      </details>
+      <details class="wheel" id="wheel"><summary>Aromen aus dem Flavor Wheel</summary><div id="wheelBody"></div></details>
     </div>
 
     <div class="btns ${editing?'two':''}">
@@ -309,33 +419,26 @@ function renderBlock(){
       ${editing ? `<button class="btn danger" id="delBtn">Kaffee löschen</button>` : `<button class="linkbtn" id="resetBtn">Block leeren</button>`}
     </div>`;
 
-  document.getElementById("title").textContent = editing ? "Bearbeiten" : "Neuer Block";
-  document.getElementById("subtitle").textContent = editing ? fmtDate(cur.date) : `#${coffees.length+1}`;
-
-  el.querySelectorAll("[data-f]").forEach(inp => inp.addEventListener("input", () => {
+  el.querySelectorAll("[data-f]").forEach(inp => inp.addEventListener(inp.tagName === "SELECT" ? "change" : "input", () => {
     cur[inp.dataset.f] = inp.value; inp.classList.remove("missing"); onChange();
   }));
   el.querySelector("#rhit").parentNode.addEventListener("click", radarTap);
-  el.querySelectorAll(".tag").forEach(b => b.addEventListener("click", () => toggleTag(b.dataset.tag)));
-  el.querySelector("#saveBtn").addEventListener("click", save);
+  const ti = el.querySelector("#tagInput");
+  el.querySelector("#tagAdd").addEventListener("click", () => { addOwnTag(ti.value); ti.value = ""; ti.focus(); });
+  ti.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); addOwnTag(ti.value); ti.value = ""; } });
+  el.querySelector("#saveBtn").addEventListener("click", saveCoffee);
   if (editing){
-    el.querySelector("#cancelBtn").addEventListener("click", () => { showTab("list"); });
-    el.querySelector("#delBtn").addEventListener("click", del);
+    el.querySelector("#cancelBtn").addEventListener("click", () => afterCoffee());
+    el.querySelector("#delBtn").addEventListener("click", delCoffee);
   } else {
     el.querySelector("#resetBtn").addEventListener("click", () => {
-      if (confirm("Block leeren und neu anfangen?")){ store.del(DRAFT); openBlock(blank(), false); }
+      if (confirm("Block leeren und neu anfangen?")){ const ev = cur.eventId; store.del(DRAFT); cur = blankCoffee(ev); renderBlock(); window.scrollTo(0,0); }
     });
   }
-  refreshTaste(); refreshTags(); refreshLock();
+  renderWheel(); refreshTaste(); refreshTags();
 }
 
-function onChange(){ refreshLock(); if (!editing) store.set(DRAFT, cur); }
-
-function refreshLock(){
-  const ok = isComplete(cur);
-  document.getElementById("taste").classList.toggle("locked", !ok);
-  document.getElementById("lockmsg").style.display = ok ? "none" : "block";
-}
+function onChange(){ if (!editing) store.set(DRAFT, cur); }
 
 function radarTap(ev){
   const svg = ev.currentTarget, p = svg.createSVGPoint();
@@ -350,7 +453,6 @@ function radarTap(ev){
   if (cur.scores[key] === v) v = 0;           // gleicher Punkt nochmal = zurücksetzen
   setScore(key, v);
 }
-
 function setScore(key, v){ cur.scores[key] = v; refreshTaste(); onChange(); }
 
 function refreshTaste(){
@@ -366,110 +468,237 @@ function refreshTaste(){
   const chips = document.getElementById("chips");
   chips.innerHTML = ATTRS.map(([k,l]) => `<button type="button" class="chip ${cur.scores[k]?'':'zero'}" data-k="${k}"><span>${l}</span><b>${cur.scores[k]}</b></button>`).join("");
   chips.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => setScore(b.dataset.k, (cur.scores[b.dataset.k] + 1) % 6)));
-  const stars = document.getElementById("stars");
-  stars.innerHTML = [1,2,3,4,5].map(n => `<button type="button" class="${n<=cur.overall?'on':''}" data-n="${n}" aria-label="${n} von 5">★</button>`).join("");
-  stars.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  const st = document.getElementById("stars");
+  st.innerHTML = [1,2,3,4,5].map(n => `<button type="button" class="${n<=cur.overall?'on':''}" data-n="${n}" aria-label="${n} von 5">★</button>`).join("");
+  st.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     const n = +b.dataset.n; cur.overall = (cur.overall === n) ? 0 : n; refreshTaste(); onChange();
   }));
 }
 
+// Geschmacksnoten
+function renderWheel(){
+  const groups = (customTags.length ? [["Eigene", customTags.slice().sort((a,b)=>a.localeCompare(b,"de")), true]] : []).concat(WHEEL);
+  const body = document.getElementById("wheelBody");
+  body.innerHTML = groups.map(([g,ts,own]) => `<div class="tg ${own?'own':''}"><h4>${g}</h4><div class="tags">${ts.map(t=>`<button type="button" class="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>`).join("");
+  body.querySelectorAll(".tag").forEach(b => b.addEventListener("click", () => toggleTag(b.dataset.tag)));
+}
+function addOwnTag(raw){
+  const t = (raw||"").replace(/\s+/g," ").trim();
+  if (!t) return;
+  const known = WHEEL_ALL.concat(customTags).find(x => x.toLowerCase() === t.toLowerCase());
+  const tag = known || t;
+  if (!known){ customTags.push(tag); saveTags(); renderWheel(); toast(`„${tag}“ im Flavor Wheel gespeichert`); }
+  if (!cur.tags.includes(tag)) cur.tags.push(tag);
+  refreshTags(); onChange();
+}
 function toggleTag(t){
   const i = cur.tags.indexOf(t);
   if (i >= 0) cur.tags.splice(i,1); else cur.tags.push(t);
   refreshTags(); onChange();
 }
 function refreshTags(){
-  document.querySelectorAll("#v-block .tag[data-tag]").forEach(b => b.classList.toggle("on", cur.tags.includes(b.dataset.tag)));
+  document.querySelectorAll("#wheelBody .tag[data-tag]").forEach(b => b.classList.toggle("on", cur.tags.includes(b.dataset.tag)));
   const sel = document.getElementById("seltags");
   sel.innerHTML = cur.tags.map(t => `<button type="button" class="tag on" data-rm="${esc(t)}">${esc(t)} ✕</button>`).join("");
   sel.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => toggleTag(b.dataset.rm)));
 }
 
-function save(){
-  if (!isComplete(cur)){
-    REQUIRED.forEach(([k]) => { if(!(cur[k]||"").trim()) document.querySelector(`[data-f="${k}"]`).classList.add("missing"); });
-    toast("Bitte alle Pflichtfelder ausfüllen"); return;
+function saveCoffee(){
+  if (!(cur.name||"").trim()){
+    const n = document.querySelector('[data-f="name"]'); n.classList.add("missing"); n.focus();
+    toast("Bitte einen Namen eingeben"); return;
   }
-  REQUIRED.concat([["name"]]).forEach(([k]) => cur[k] = (cur[k]||"").trim());
+  ["name", ...DETAILS.map(([k])=>k)].forEach(k => cur[k] = (cur[k]||"").trim());
   const now = new Date().toISOString();
   if (editing){
     const i = coffees.findIndex(c => c.id === cur.id);
     cur.updatedAt = now;
     if (i >= 0) coffees[i] = cur; else coffees.push(cur);
-    saveAll(); toast("Änderungen gesichert"); renderList(); showTab("list");
+    saveCoffees(); toast("Änderungen gesichert");
   } else {
     cur.id = uid(); cur.createdAt = now; cur.updatedAt = now;
-    coffees.push(cur); saveAll(); store.del(DRAFT);
-    toast("Gespeichert ☕"); openBlock(blank(), false);
+    coffees.push(cur); saveCoffees(); store.del(DRAFT); toast("Gespeichert ☕");
   }
+  // nach dem Speichern dorthin, wo der Kaffee jetzt hingehört
+  if (!editing && cur.eventId && evById(cur.eventId)) openEvent(cur.eventId); else afterCoffee();
+}
+function delCoffee(){
+  if (!confirm("Diesen Kaffee wirklich löschen?")) return;
+  coffees = coffees.filter(c => c.id !== cur.id); saveCoffees();
+  toast("Gelöscht"); afterCoffee();
 }
 
-function del(){
-  if (!confirm("Diesen Kaffee wirklich löschen?")) return;
-  coffees = coffees.filter(c => c.id !== cur.id); saveAll();
-  toast("Gelöscht"); renderList(); showTab("list");
+// ---------- Events ----------
+let curEv = null;
+function openEventForm(ev){
+  curEv = ev ? Object.assign({}, ev) : { id:null, name:"", date:today(), location:"", notes:"" };
+  const isEdit = !!ev;
+  const el = document.getElementById("v-eventform");
+  el.innerHTML = `
+    <div class="sheet">
+      <label class="field"><span class="label"><span>Name des Events</span><span class="req">Pflicht</span></span>
+        <input type="text" class="big" id="evName" value="${esc(curEv.name)}" placeholder="z. B. Cupping bei Bonanza" autocomplete="off" autocapitalize="sentences"></label>
+      <div class="row2">
+        <label class="field"><span class="label"><span>Datum</span></span><input type="date" id="evDate" value="${esc(curEv.date)}"></label>
+        <label class="field"><span class="label"><span>Ort</span></span><input type="text" id="evLoc" value="${esc(curEv.location)}" placeholder="optional" autocomplete="off" autocapitalize="words"></label>
+      </div>
+      <label class="field"><span class="label"><span>Notizen</span></span>
+        <textarea id="evNotes" placeholder="Wer war dabei, Thema, Brühmethode …">${esc(curEv.notes)}</textarea></label>
+    </div>
+    <div class="btns ${isEdit?'two':''}">
+      ${isEdit ? `<button class="btn ghost" id="evCancel">Abbrechen</button>` : ""}
+      <button class="btn" id="evSave">${isEdit ? "Änderungen sichern" : "Event anlegen"}</button>
+    </div>
+    ${isEdit ? `<div class="btns" style="margin-top:10px"><button class="btn danger" id="evDel">Event löschen</button></div>` : ""}`;
+  show("eventform");
+  const back = isEdit ? () => openEvent(curEv.id) : goList;
+  setHeader(isEdit ? "Event bearbeiten" : "Neues Event", "", back);
+  el.querySelector("#evSave").addEventListener("click", saveEvent);
+  if (isEdit){
+    el.querySelector("#evCancel").addEventListener("click", back);
+    el.querySelector("#evDel").addEventListener("click", delEvent);
+  } else setTimeout(() => el.querySelector("#evName").focus(), 50);
+}
+function saveEvent(){
+  const name = document.getElementById("evName").value.trim();
+  if (!name){ document.getElementById("evName").classList.add("missing"); toast("Bitte einen Namen eingeben"); return; }
+  Object.assign(curEv, { name, date:document.getElementById("evDate").value, location:document.getElementById("evLoc").value.trim(), notes:document.getElementById("evNotes").value });
+  const now = new Date().toISOString();
+  curEv.updatedAt = now;
+  if (curEv.id){ const i = events.findIndex(e => e.id === curEv.id); events[i] = curEv; }
+  else { curEv.id = uid(); curEv.createdAt = now; events.push(curEv); }
+  saveEvents(); toast("Event gespeichert"); openEvent(curEv.id);
+}
+function delEvent(){
+  const n = coffeesOf(curEv.id).length;
+  if (!confirm(n ? `Event löschen? Die ${n} Kaffees bleiben in deiner Sammlung, nur ohne Event.` : "Event löschen?")) return;
+  coffees.forEach(c => { if (c.eventId === curEv.id) c.eventId = ""; });
+  events = events.filter(e => e.id !== curEv.id); saveEvents(); saveCoffees();
+  toast("Event gelöscht"); prefs.mode = "events"; savePrefs(); goList();
+}
+
+function openEvent(id){
+  const ev = evById(id); if (!ev){ goList(); return; }
+  openEventId = id;
+  const list = coffeesOf(id).sort((a,b) => (b.overall||0)-(a.overall||0) || a.name.localeCompare(b.name,"de"));
+  const el = document.getElementById("v-event");
+  el.innerHTML = `
+    <div class="sheet evhead">
+      <div class="label" style="margin-bottom:6px"><span>Event</span><button class="linkbtn" id="evEdit">Bearbeiten</button></div>
+      <h2>${esc(ev.name)}</h2>
+      <div class="m">${[fmtDate(ev.date), ev.location].filter(Boolean).map(esc).join(" · ")}</div>
+      ${ev.notes ? `<p>${esc(ev.notes)}</p>` : ""}
+    </div>
+    <button class="btn accent" id="evAddCoffee">+ Kaffee cuppen</button>
+    <div class="group"><h3><span>Gecuppt</span><span>${list.length} ${list.length===1?"Kaffee":"Kaffees"}</span></h3>
+      ${list.length ? list.map((c,i) => coffeeCard(c, { rank: c.overall ? i+1 : "", hide:"event" })).join("") :
+        `<div class="empty" style="padding:28px 16px">Noch keine Kaffees in diesem Event.</div>`}
+    </div>`;
+  show("event");
+  setHeader(ev.name, "", () => { prefs.mode = "events"; savePrefs(); goList(); });
+  el.querySelector("#evEdit").addEventListener("click", () => openEventForm(ev));
+  el.querySelector("#evAddCoffee").addEventListener("click", () => newCoffee(id));
+  bindCards(el, () => openEvent(id));
 }
 
 // ---------- Sammlung ----------
+function coffeeCard(c, { rank="", hide="" } = {}){
+  const ev = c.eventId && evById(c.eventId);
+  const meta = [hide!=="origin"&&c.origin, hide!=="roaster"&&c.roaster, hide!=="variety"&&c.variety, hide!=="process"&&c.process].filter(Boolean).join(" · ");
+  return `<button class="card" data-id="${esc(c.id)}">${rank!==""?`<span class="rank">${rank}</span>`:""}${radarSVG(c.scores,{mini:true})}<div style="min-width:0">
+    <div class="t">${esc(c.name)}</div>${meta?`<div class="m">${esc(meta)}</div>`:""}
+    <div class="d"><span>${fmtDate(c.date)}</span>${c.overall?`<span class="s">${stars(c.overall)}</span>`:""}${ev&&hide!=="event"?`<span>◷ ${esc(ev.name)}</span>`:""}${(c.tags||[]).length?`<span>${esc(c.tags.slice(0,3).join(", "))}${c.tags.length>3?" …":""}</span>`:""}</div>
+  </div></button>`;
+}
+function bindCards(root, after){
+  root.querySelectorAll(".card[data-id]").forEach(b => b.addEventListener("click", () => {
+    const c = coffees.find(x => x.id === b.dataset.id); if (c) openCoffee(c, true, after);
+  }));
+}
 function groupKey(c, g){
   if (g === "month"){ const [y,m] = (c.date||"").split("-"); return y ? new Date(+y, +m-1, 1).toLocaleDateString("de-DE",{month:"long",year:"numeric"}) : "Ohne Datum"; }
-  return (c[g]||"").trim() || "—";
+  if (g === "event"){ const ev = c.eventId && evById(c.eventId); return ev ? ev.name : "Ohne Event"; }
+  return (c[g]||"").trim() || "Ohne Angabe";
 }
-function renderList(){
-  const q = document.getElementById("q").value.trim().toLowerCase();
-  document.getElementById("groupseg").innerHTML = GROUPS.map(([k,l]) => `<button data-g="${k}" class="${prefs.group===k?'on':''}">${l}</button>`).join("");
-  document.querySelectorAll("#groupseg button").forEach(b => b.addEventListener("click", () => { prefs.group = b.dataset.g; store.set(PREF, prefs); renderList(); }));
+const matches = (hay, terms) => terms.every(t => hay.toLowerCase().includes(t));
 
-  const list = document.getElementById("list");
-  if (!coffees.length){ list.innerHTML = `<div class="empty">Noch keine Kaffees.<br>Füll deinen ersten Cupping-Block aus.</div>`; return; }
-  const terms = q.split(/\s+/).filter(Boolean);
-  const hits = coffees.filter(c => {
-    if (!terms.length) return true;
-    const hay = [c.origin,c.name,c.producer,c.variety,c.process,c.roaster,c.notes,(c.tags||[]).join(" ")].join(" ").toLowerCase();
-    return terms.every(t => hay.includes(t));
-  });
-  if (!hits.length){ list.innerHTML = `<div class="empty">Nichts gefunden für „${esc(q)}“.</div>`; return; }
+function renderList(){
+  setHeader("Sammlung", prefs.mode === "events" ? `${events.length} Events` : `${coffees.length} Kaffees`);
+  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === prefs.mode));
+  const q = document.getElementById("q"); q.placeholder = prefs.mode === "events" ? "Events suchen …" : "Suchen: Name, Röster, Land, Aroma …";
+  const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const seg = document.getElementById("groupseg"), list = document.getElementById("list");
+
+  if (prefs.mode === "events"){
+    seg.style.display = "none";
+    if (!events.length){ list.innerHTML = `<div class="empty">Noch keine Events.<br>Tippe auf <b>+</b> und wähle <b>Event</b>, um eine Cupping-Session anzulegen.</div>`; return; }
+    const hits = events.filter(e => matches([e.name,e.location,e.notes,...coffeesOf(e.id).map(c=>c.name)].join(" "), terms))
+                       .sort((a,b) => (b.date||"").localeCompare(a.date||""));
+    if (!hits.length){ list.innerHTML = `<div class="empty">Nichts gefunden.</div>`; return; }
+    list.innerHTML = `<div style="height:6px"></div>` + hits.map(e => {
+      const cs = coffeesOf(e.id), best = cs.filter(c=>c.overall).sort((a,b)=>b.overall-a.overall)[0];
+      const [y,m,d] = (e.date||"--").split("-");
+      const mon = e.date ? new Date(+y,+m-1,+d).toLocaleDateString("de-DE",{month:"short"}).replace(".","") : "";
+      return `<button class="card" data-ev="${esc(e.id)}"><div class="datebox"><b>${d||"–"}</b><span>${mon} ${y?y.slice(2):""}</span></div><div style="min-width:0">
+        <div class="t">${esc(e.name)}</div><div class="m">${[e.location, `${cs.length} ${cs.length===1?"Kaffee":"Kaffees"}`].filter(Boolean).map(esc).join(" · ")}</div>
+        ${best?`<div class="d"><span class="s">${stars(best.overall)}</span><span>${esc(best.name)}</span></div>`:""}
+      </div></button>`;
+    }).join("");
+    list.querySelectorAll("[data-ev]").forEach(b => b.addEventListener("click", () => openEvent(b.dataset.ev)));
+    return;
+  }
+
+  seg.style.display = "";
+  seg.innerHTML = GROUPS.map(([k,l]) => `<button data-g="${k}" class="${prefs.group===k?'on':''}">${l}</button>`).join("");
+  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { prefs.group = b.dataset.g; savePrefs(); renderList(); }));
+  if (!coffees.length){ list.innerHTML = `<div class="empty">Noch keine Kaffees.<br>Tippe auf <b>+</b> und wähle <b>Kaffee</b>, um deinen ersten Cupping-Block auszufüllen.</div>`; return; }
+  const hits = coffees.filter(c => matches([c.name,c.origin,c.producer,c.variety,c.process,c.roaster,c.notes,(c.tags||[]).join(" "),(evById(c.eventId)||{}).name].join(" "), terms));
+  if (!hits.length){ list.innerHTML = `<div class="empty">Nichts gefunden.</div>`; return; }
 
   const g = prefs.group, map = new Map();
   hits.slice().sort((a,b) => (b.date||"").localeCompare(a.date||"") || (b.createdAt||"").localeCompare(a.createdAt||""))
       .forEach(c => { const k = groupKey(c,g); if(!map.has(k)) map.set(k,[]); map.get(k).push(c); });
+  const empties = ["Ohne Angabe","Ohne Event","Ohne Datum"];
   let keys = [...map.keys()];
-  if (g !== "month") keys.sort((a,b) => a.localeCompare(b,"de"));
+  if (g !== "month") keys.sort((a,b) => (empties.includes(a) - empties.includes(b)) || a.localeCompare(b,"de"));
 
   list.innerHTML = keys.map(k => {
     const items = map.get(k), rated = items.filter(c=>c.overall);
     const avg = rated.length ? (rated.reduce((s,c)=>s+c.overall,0)/rated.length).toFixed(1) : null;
     return `<div class="group"><h3><span>${esc(k)}</span><span>${items.length}${avg?` · ø ${avg}★`:""}</span></h3>` +
-      items.map(c => {
-        const title = c.name ? `${c.origin} · ${c.name}` : c.origin;
-        const meta = [g!=="roaster"&&c.roaster, g!=="variety"&&c.variety, g!=="process"&&c.process, g!=="producer"&&c.producer].filter(Boolean).join(" · ");
-        return `<button class="card" data-id="${esc(c.id)}">${radarSVG(c.scores,{mini:true})}<div style="min-width:0">
-          <div class="t">${esc(title)}</div><div class="m">${esc(meta)}</div>
-          <div class="d"><span>${fmtDate(c.date)}</span>${c.overall?`<span class="s">${"★".repeat(c.overall)}</span>`:""}${(c.tags||[]).length?`<span>${esc(c.tags.slice(0,3).join(", "))}${c.tags.length>3?" …":""}</span>`:""}</div>
-        </div></button>`;
-      }).join("") + `</div>`;
+      items.map(c => coffeeCard(c, { hide: g })).join("") + `</div>`;
   }).join("");
-  list.querySelectorAll(".card").forEach(b => b.addEventListener("click", () => {
-    const c = coffees.find(x => x.id === b.dataset.id); if (c) openBlock(c, true);
-  }));
+  bindCards(list, goList);
 }
 document.getElementById("q").addEventListener("input", renderList);
+document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => {
+  prefs.mode = b.dataset.m; savePrefs(); document.getElementById("q").value = ""; renderList();
+}));
 
 // ---------- Mehr ----------
 function renderMore(){
-  const n = coffees.length, count = k => new Set(coffees.map(c=>c[k]).filter(Boolean)).size;
-  const rated = coffees.filter(c=>c.overall);
-  const fav = rated.slice().sort((a,b)=>b.overall-a.overall)[0];
+  const count = k => new Set(coffees.map(c=>c[k]).filter(Boolean)).size;
+  const fav = coffees.filter(c=>c.overall).sort((a,b)=>b.overall-a.overall)[0];
   document.getElementById("stats").innerHTML = `<div class="label" style="margin-bottom:6px">Statistik</div>
-    <div class="stat"><span>Kaffees</span><b>${n}</b></div>
+    <div class="stat"><span>Kaffees</span><b>${coffees.length}</b></div>
+    <div class="stat"><span>Events</span><b>${events.length}</b></div>
     <div class="stat"><span>Röster</span><b>${count("roaster")}</b></div>
     <div class="stat"><span>Herkunftsländer</span><b>${count("origin")}</b></div>
     <div class="stat"><span>Varietäten</span><b>${count("variety")}</b></div>
-    ${fav?`<div class="stat"><span>Bester</span><b>${esc(fav.origin)} · ${esc(fav.roaster)} ${"★".repeat(fav.overall)}</b></div>`:""}`;
+    ${fav?`<div class="stat"><span>Bester</span><b style="text-align:right">${esc(fav.name)} ${stars(fav.overall)}</b></div>`:""}`;
+  const own = document.getElementById("owntags");
+  own.innerHTML = `<div class="label" style="margin-bottom:10px">Eigene Aromen im Flavor Wheel</div>` +
+    (customTags.length ? `<div class="tags">${customTags.slice().sort((a,b)=>a.localeCompare(b,"de")).map(t=>`<button class="tag" data-del="${esc(t)}">${esc(t)} ✕</button>`).join("")}</div>
+      <p class="hint" style="margin:10px 0 0">Antippen entfernt das Aroma aus der Auswahl. Bereits gecuppte Kaffees behalten es.</p>`
+      : `<p class="hint" style="margin:0">Noch keine. Im Cupping-Block unter „Geschmacksnote hinzufügen“ eingetippte Noten landen automatisch hier.</p>`);
+  own.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm(`„${b.dataset.del}“ aus dem Flavor Wheel entfernen?`)) return;
+    customTags = customTags.filter(t => t !== b.dataset.del); saveTags(); renderMore();
+  }));
 }
 
 document.getElementById("exportBtn").addEventListener("click", async () => {
-  const data = JSON.stringify({ app:"tasty-diary", version:1, exportedAt:new Date().toISOString(), coffees }, null, 2);
+  const data = JSON.stringify({ app:"tasty-diary", version:2, exportedAt:new Date().toISOString(), coffees, events, customTags }, null, 2);
   const name = `tasty-diary-backup-${today()}.json`;
   const file = new File([data], name, { type:"application/json" });
   try{
@@ -479,46 +708,36 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 });
 document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+function mergeById(local, incoming, fix){
+  const byId = new Map(local.map(x => [x.id, x])); let added = 0, updated = 0;
+  (incoming||[]).forEach(x => {
+    if (!x || typeof x !== "object") return;
+    x.id = x.id || uid(); fix && fix(x);
+    const ex = byId.get(x.id);
+    if (!ex){ byId.set(x.id, x); added++; }
+    else if ((x.updatedAt||"") > (ex.updatedAt||"")){ byId.set(x.id, x); updated++; }
+  });
+  return { list:[...byId.values()], added, updated };
+}
 document.getElementById("importFile").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try{
     const parsed = JSON.parse(await f.text());
-    const incoming = Array.isArray(parsed) ? parsed : parsed.coffees;
-    if (!Array.isArray(incoming)) throw new Error("format");
-    const byId = new Map(coffees.map(c => [c.id, c])); let added = 0, updated = 0;
-    incoming.forEach(c => {
-      if (!c || typeof c !== "object") return;
-      c.id = c.id || uid(); c.scores = Object.assign(emptyScores(), c.scores||{}); c.tags = c.tags||[];
-      const ex = byId.get(c.id);
-      if (!ex){ byId.set(c.id, c); added++; }
-      else if ((c.updatedAt||"") > (ex.updatedAt||"")){ byId.set(c.id, c); updated++; }
-    });
-    coffees = [...byId.values()]; saveAll(); renderMore(); renderList();
-    toast(`${added} neu, ${updated} aktualisiert`);
+    const inc = Array.isArray(parsed) ? { coffees:parsed } : parsed;
+    if (!Array.isArray(inc.coffees)) throw new Error("format");
+    const rc = mergeById(coffees, inc.coffees, c => { c.scores = Object.assign(emptyScores(), c.scores||{}); c.tags = c.tags||[]; if(!(c.name||"").trim()) c.name = c.origin || "Unbenannt"; });
+    const re = mergeById(events, inc.events);
+    coffees = rc.list; events = re.list;
+    (inc.customTags||[]).forEach(t => { if (!customTags.some(x => x.toLowerCase() === String(t).toLowerCase())) customTags.push(String(t)); });
+    saveCoffees(); saveEvents(); saveTags(); renderMore();
+    toast(`${rc.added} Kaffees, ${re.added} Events neu`);
   }catch(err){ toast("Datei konnte nicht gelesen werden"); }
 });
 
-// ---------- Navigation ----------
-function showTab(t){
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "v-"+t));
-  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  if (t === "list"){ document.getElementById("title").textContent = "Sammlung"; document.getElementById("subtitle").textContent = `${coffees.length} Kaffees`; renderList(); }
-  if (t === "more"){ document.getElementById("title").textContent = "Mehr"; document.getElementById("subtitle").textContent = ""; renderMore(); }
-  if (t === "block"){
-    document.getElementById("title").textContent = editing ? "Bearbeiten" : "Neuer Block";
-    document.getElementById("subtitle").textContent = editing ? fmtDate(cur.date) : `#${coffees.length+1}`;
-  }
-}
-document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
-  const t = b.dataset.tab;
-  if (t === "block" && editing) openBlock(store.get(DRAFT, null) || blank(), false); // Tab "Block" = immer neuer Block
-  else { showTab(t); window.scrollTo(0,0); }
-}));
+let tt; function toast(msg){ const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(()=>el.classList.remove("show"), 2000); }
 
-let tt; function toast(msg){ const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(()=>el.classList.remove("show"), 1900); }
-
-// ---------- Start: direkt ein offener Block ----------
-openBlock(store.get(DRAFT, null) || blank(), false);
+// ---------- Start: Sammlung ----------
+goList();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
